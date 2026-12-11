@@ -24,7 +24,7 @@ import { slotStateClassName } from '../../core/slot-state.js'
 import { localDateString, offsetLabel } from '../../core/time/zone.js'
 import { embedResizeScriptTag } from '../embed.js'
 import { pageCss } from '../styles.js'
-import { guestPageCss, SWAYQ_FONT_FILES, SWAYQ_PAGE } from '../swayq-skin.js'
+import { guestPageCss, SWAYQ_FONT_FILES, SWAYQ_PAGE, swayqMarkSvg } from '../swayq-skin.js'
 import { SWAYQ_SURFACES, upstreamPages } from '../../swayq-surfaces.js'
 import {
   formatDateTime,
@@ -829,39 +829,68 @@ export function confirmForm(
 </section>`
 }
 
-export function bookedConfirmation(opts: {
+export interface BookedConfirmationData {
   eventTitle: string
   hostName: string
+  guestEmail: string
   start: number
+  end: number
   guestTimezone: string
   manageUrl: string
-  locationLabel?: string
+  locationType: EventType['locationType']
+  locationValue?: string | null
+  /** Usually still null here: the calendar write that mints it runs after the booking is committed. */
+  conferenceUrl?: string | null
   locale?: Locale
-}): string {
+}
+
+/** What a guest needs, in the order they need it: when, with whom, how to join, how to change it. */
+export function bookedConfirmation(opts: BookedConfirmationData): string {
   const locale = opts.locale ?? 'en'
-  const when = formatWhenLong(locale, opts.start, opts.guestTimezone)
-  return `<section class="pu-card pu-confirm" aria-label="${escapeHtml(t(locale, 'booked.region'))}">
-  <svg class="pu-confirm-icon" width="56" height="56" viewBox="0 0 96 96" aria-hidden="true">
-    <path class="pu-ring-arc" d="M 69.2 30.8 A 30 30 0 1 1 26.8 30.8"
-      fill="none" stroke-width="9" stroke-linecap="round"></path>
-    <circle class="pu-ring-dot" cx="48" cy="22" r="11"></circle>
-  </svg>
-  <p><span class="pu-badge">${escapeHtml(t(locale, 'booked.badge'))}</span></p>
+  const day = formatDateTime(locale, opts.start, opts.guestTimezone, { weekday: 'long', month: 'long', day: 'numeric' })
+  const clock = (ts: number): string => formatDateTime(locale, ts, opts.guestTimezone, { hour: '2-digit', minute: '2-digit' })
+  const row = (label: string, value: string): string => `<div><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`
+  return `<section class="pu-card pu-booked" aria-label="${escapeHtml(t(locale, 'booked.region'))}">
+  ${swayqMarkSvg()}
+  <p class="pu-booked-badge"><span class="pu-badge">${escapeHtml(t(locale, 'booked.badge'))}</span></p>
   <h1>${escapeHtml(t(locale, 'booked.title'))}</h1>
-  <p class="pu-muted">${tHtml(locale, 'booked.with', {
-    event: `<strong style="color:var(--pu-ink-950)">${escapeHtml(opts.eventTitle)}</strong>`,
-    host: escapeHtml(opts.hostName),
-  })}</p>
-  <dl class="pu-confirm-details">
-    <div><dt>${escapeHtml(t(locale, 'booked.when'))}</dt><dd class="pu-time">${escapeHtml(when)}<br>
-      <span class="pu-muted">${escapeHtml(`${tzName(opts.guestTimezone)} (${offsetLabel(opts.start, opts.guestTimezone)})`)}</span></dd></div>
-    ${opts.locationLabel ? `<div><dt>${escapeHtml(t(locale, 'booked.where'))}</dt><dd>${escapeHtml(opts.locationLabel)}</dd></div>` : ''}
+  <p class="pu-booked-lead pu-muted">${tHtml(locale, 'booked.invite', { email: `<strong>${escapeHtml(opts.guestEmail)}</strong>` })}</p>
+  <dl class="pu-booked-details">
+    ${row(
+      t(locale, 'booked.when'),
+      `<strong class="pu-booked-date">${escapeHtml(day)}</strong><span class="pu-time">${escapeHtml(`${clock(opts.start)} – ${clock(opts.end)}`)}</span><small>${escapeHtml(`${tzName(opts.guestTimezone)} (${offsetLabel(opts.start, opts.guestTimezone)})`)}</small>`,
+    )}
+    ${row(
+      t(locale, 'booked.who'),
+      `<strong>${escapeHtml(opts.hostName)}</strong><small>${escapeHtml(opts.eventTitle)}</small>`,
+    )}
+    ${row(t(locale, 'booked.where'), joinHtml(opts, locale))}
   </dl>
-  <p class="pu-muted">${escapeHtml(t(locale, 'booked.inviteNote'))}</p>
-  <p style="margin-top:1.25rem">
-    <a class="pu-btn pu-btn-ghost" href="${escapeHtml(opts.manageUrl)}">${escapeHtml(t(locale, 'booked.manage'))}</a>
-  </p>
+  <p class="pu-booked-change"><a class="pu-btn pu-btn-ghost" href="${escapeHtml(opts.manageUrl)}">${escapeHtml(t(locale, 'booked.manage'))}</a></p>
+  <p class="pu-booked-hint pu-muted">${escapeHtml(t(locale, 'booked.manageHint'))}</p>
 </section>`
+}
+
+/** How to join, as HTML. Only an http(s) value becomes a link. */
+function joinHtml(opts: BookedConfirmationData, locale: Locale): string {
+  const value = opts.locationValue?.trim() ?? ''
+  const link = (url: string, text: string): string =>
+    `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`
+  const isUrl = (v: string): boolean => /^https?:\/\//i.test(v)
+  switch (opts.locationType) {
+    case 'google_meet':
+      return opts.conferenceUrl && isUrl(opts.conferenceUrl)
+        ? `<strong>${link(opts.conferenceUrl, t(locale, 'loc.meet'))}</strong>`
+        : `<strong>${escapeHtml(t(locale, 'loc.meet'))}</strong><small>${escapeHtml(t(locale, 'booked.joinInInvite'))}</small>`
+    case 'phone':
+      return `<strong>${escapeHtml(t(locale, 'loc.phone'))}</strong>${value ? `<small>${escapeHtml(value)}</small>` : ''}`
+    case 'in_person':
+      return `<strong>${escapeHtml(value || t(locale, 'loc.inPerson'))}</strong>`
+    case 'custom_link':
+      return isUrl(value)
+        ? `<strong>${link(value, t(locale, 'loc.online'))}</strong><small>${escapeHtml(value)}</small>`
+        : `<strong>${escapeHtml(value || t(locale, 'loc.online'))}</strong>`
+  }
 }
 
 /**

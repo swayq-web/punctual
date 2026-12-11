@@ -90,12 +90,13 @@ export const da: Record<MessageKey, string> = {
   'booked.pageTitle': 'Booket',
   'booked.badge': 'Bekræftet',
   'booked.title': 'Du er booket',
-  'booked.with': '{event} med {host}',
+  'booked.invite': 'Google sender kalenderinvitationen til {email}.',
   'booked.when': 'Hvornår',
+  'booked.who': 'Med',
   'booked.where': 'Hvor',
-  'booked.inviteNote':
-    'Du modtager en kalenderinvitation fra Google. Et link til at flytte eller aflyse ligger i din bekræftelsesmail.',
+  'booked.joinInInvite': 'Linket til mødet står i invitationen.',
   'booked.manage': 'Flyt eller aflys',
+  'booked.manageHint': 'Det samme link står i din bekræftelsesmail.',
   'booked.region': 'Booking bekræftet',
 
   // --- manage pages -------------------------------------------------------

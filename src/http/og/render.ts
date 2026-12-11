@@ -36,6 +36,8 @@ export interface OgRenderInput {
   /** Faces to show — see `OgCardProps.avatars`. Initials are checked for render safety like the labels. */
   avatars?: OgAvatar[]
   extraCount?: number
+  /** See `OgCardProps.swayq`. */
+  swayq?: boolean
 }
 
 const WIDTH = 1200
@@ -68,6 +70,7 @@ export async function renderOgCard(input: OgRenderInput): Promise<Uint8Array | n
       brandName: input.brandName,
       avatars,
       extraCount: input.extraCount ?? 0,
+      swayq: input.swayq === true,
     })
     const svg = await satori(element as unknown as Parameters<typeof satori>[0], {
       width: WIDTH,
