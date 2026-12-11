@@ -27,6 +27,7 @@ import templateToml from '../../wrangler.toml?raw'
 
 import { buildPorts, type Env as WorkerEnv } from '../../src/index.js'
 import { buildRouter } from '../../src/http/router.js'
+import { SWAYQ_RING_PATH } from '../../src/http/swayq-skin.js'
 import { EMBED_MESSAGE_TYPE } from '../../src/http/embed.js'
 import { createD1Repositories } from '../../src/adapters/d1/repositories.js'
 import { createR2BlobStorage } from '../../src/adapters/storage/r2-blob.js'
@@ -71,6 +72,23 @@ const FORBIDDEN = /punctual|github|star on|open[ -]source|self-host|mit licen[cs
  *    `/embed.js` and the embedded page, which must match on both ends.
  */
 const ALLOWED: readonly string[] = [EMBED_MESSAGE_TYPE]
+
+/**
+ * Pictures carry no words, so `FORBIDDEN` cannot see them: the upstream ring
+ * mark sat on the "You're booked" page as inline SVG long after every upstream
+ * name was gone. So graphics are an allow-list. Every `<svg>` and `<img>` a
+ * guest can be shown is the SwayQ mark (by its geometry, not only its label)
+ * or the timezone globe. A new picture is added here by hand, on purpose.
+ */
+function strangeGraphic(output: string): string | null {
+  for (const [graphic] of output.matchAll(/<svg\b[\s\S]*?<\/svg>|<img\b[^>]*>/gi)) {
+    const ours =
+      (graphic.includes('data-mark="swayq"') && graphic.includes(`d="${SWAYQ_RING_PATH}"`)) ||
+      graphic.includes('class="pu-tz-globe"')
+    if (!ours) return graphic.slice(0, 200)
+  }
+  return null
+}
 
 function leak(output: string): string | null {
   let text = output
@@ -338,17 +356,21 @@ describe.each(SWAYQ_CONFIGS)('SwayQ deployment (%s)', (_file, toml) => {
     expect(body.length).toBeGreaterThan(0)
     // /health is machine-read (deploy smoke test, monitors); its `service` id stays.
     expect(leak(path === '/health' ? body.replace('"service":"punctual"', '') : body)).toBeNull()
+    // /favicon.svg IS a graphic, pinned by favicon.test.ts.
+    if (path !== '/favicon.svg') expect(strangeGraphic(body)).toBeNull()
   })
 
   it('the guest manage page, by its link from mail, names nothing upstream', async () => {
     for (const lang of ['en', 'da']) {
       const res = await site.get(`/booking/${BOOKING_ID}?token=${encodeURIComponent(manageToken)}&lang=${lang}`)
       expect(res.status).toBe(200)
-      expect(leak(await res.text())).toBeNull()
+      const html = await res.text()
+      expect(leak(html)).toBeNull()
+      expect(strangeGraphic(html)).toBeNull()
     }
   })
 
-  it('the booking confirmation page names nothing upstream', async () => {
+  it('the booking confirmation page names nothing upstream and shows only the SwayQ mark', async () => {
     const res = await site.post('/soren/intro/confirm', {
       start: String(START),
       tz: 'Europe/Copenhagen',
@@ -356,7 +378,10 @@ describe.each(SWAYQ_CONFIGS)('SwayQ deployment (%s)', (_file, toml) => {
       email: 'gustav@example.com',
     })
     expect(res.status).toBe(200)
-    expect(leak(await res.text())).toBeNull()
+    const html = await res.text()
+    expect(leak(html)).toBeNull()
+    expect(strangeGraphic(html)).toBeNull()
+    expect(html).toContain('data-mark="swayq"')
   })
 
   it('a link preview that cannot be drawn has no image, not the upstream card', async () => {
@@ -495,7 +520,22 @@ describe.each(SWAYQ_CONFIGS)('SwayQ deployment (%s)', (_file, toml) => {
     for (const mail of mails) {
       expect(mail.subject.length).toBeGreaterThan(0)
       expect(leak(`${mail.subject}\n${mail.text}\n${mail.html ?? ''}`)).toBeNull()
+      expect(strangeGraphic(mail.html ?? '')).toBeNull()
     }
+  })
+})
+
+describe('the graphics guard itself', () => {
+  const upstreamMark =
+    '<svg class="pu-confirm-icon" viewBox="0 0 96 96"><path d="M 69.2 30.8 A 30 30 0 1 1 26.8 30.8"></path><circle cx="48" cy="22" r="11"></circle></svg>'
+
+  it('catches the upstream mark, even relabelled as ours', () => {
+    expect(strangeGraphic(upstreamMark)).not.toBeNull()
+    expect(strangeGraphic(upstreamMark.replace('<svg', '<svg data-mark="swayq"'))).not.toBeNull()
+  })
+
+  it('catches an image', () => {
+    expect(strangeGraphic('<img src="/brand/wordmark-dark.svg" alt="">')).not.toBeNull()
   })
 })
 

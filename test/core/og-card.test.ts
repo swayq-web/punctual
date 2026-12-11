@@ -84,3 +84,30 @@ describe('buildOgCard with faces', () => {
     expect(tree).not.toContain('132px')
   })
 })
+
+describe('buildOgCard for SwayQ', () => {
+  const props = {
+    titleLine: 'Book 15 min',
+    subtitleLine: 'with Peter',
+    timeLabel: '10:30 GMT+1',
+    brandName: 'SwayQ',
+    avatars: [{ initial: 'P' }, { initial: 'J' }],
+    extraCount: 2,
+    swayq: true,
+  }
+  const upstreamColours = /#0E7C4C|#1FC16B|#0F1512|#FAFAF7|#2A332E|250,250,247/i
+
+  it('wears no upstream colour and writes the wordmark with a period, not a colon', () => {
+    const tree = JSON.stringify(buildOgCard(props))
+    expect(tree).not.toMatch(upstreamColours)
+    expect(tree).toContain('"children":"swayq"')
+    expect(tree).toContain('"children":"."')
+    expect(tree).not.toContain('"children":":"')
+  })
+
+  it('without the switch it is still the upstream card', () => {
+    const tree = JSON.stringify(buildOgCard({ ...props, swayq: false }))
+    expect(tree).toMatch(upstreamColours)
+    expect(tree).toContain('"children":":"')
+  })
+})

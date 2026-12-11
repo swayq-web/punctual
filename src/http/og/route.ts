@@ -77,7 +77,9 @@ export function buildOgRoutes(ports: EnginePorts): Hono<{ Bindings: Env }> {
     const faceKeys =
       `${logoKey ?? '-'}:${logoShape}:${team?.showName === false ? 'anon' : 'named'}|` +
       hosts.map((h) => `${h.user.id}:${h.user.avatarKey ?? '-'}`).join(',')
-    const cacheKey = `og:v2:${userSlug}:${eventSlug}:${await ports.crypto.hash(faceKeys)}`
+    // The skin is part of the hash too, so a card cached in the other colours is not served.
+    const skin = upstreamPages() ? '' : '|swayq'
+    const cacheKey = `og:v2:${userSlug}:${eventSlug}:${await ports.crypto.hash(faceKeys + skin)}`
 
     const cached = await safeGet(ports, cacheKey)
     if (cached) return pngResponse(c, cached)
@@ -110,6 +112,7 @@ export function buildOgRoutes(ports: EnginePorts): Hono<{ Bindings: Env }> {
         timeLabel,
         avatars,
         extraCount: logoKey ? 0 : Math.max(0, hosts.length - shown.length),
+        swayq: !upstreamPages(),
       })
     })
     // The static default card is the upstream product card; without

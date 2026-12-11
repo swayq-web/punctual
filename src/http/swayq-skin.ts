@@ -95,8 +95,6 @@ time,.pu-time{font-weight:500}
 .pu-slot-chosen{background:#f2f7d8}
 .pu-badge{background:#dbed72;color:#0e0e0e}
 ::selection{background:#dbed72;color:#0e0e0e}
-.pu-confirm-icon .pu-ring-dot{fill:#0e0e0e}
-.pu-confirm-icon .pu-ring-arc{stroke:#0e0e0e}
 
 /* Wordmark: lowercase, monochrome, the period the same colour as the letters. */
 .pu-mark{font-family:var(--pu-font-display);font-weight:600;letter-spacing:-.03em;color:#0e0e0e;text-decoration:none}
@@ -112,9 +110,74 @@ time,.pu-time{font-weight:500}
 .pu-turnstile{margin:1.25rem 0 0;min-height:65px}
 `
 
+/**
+ * The swayq-2026 ring mark for light grounds, inline so it can draw itself in.
+ * Same geometry as swayq/apps/web/public/logo-swayq-2026-mark.svg (the ring
+ * open at 4-5 o'clock, the lime dot just outside the gap); the viewBox is
+ * cropped to the ring. `data-mark="swayq"` is what the guest-graphics guard
+ * (test/workers/swayq-no-upstream.test.ts) looks for.
+ */
+export const SWAYQ_RING_PATH = 'M 319.111 391.342 A 149.333 149.333 0 1 1 391.342 319.111'
+
+export function swayqMarkSvg(size = 72): string {
+  return `<svg class="pu-q" data-mark="swayq" width="${size}" height="${size}" viewBox="96 96 320 320" aria-hidden="true">
+    <path class="pu-q-ring" pathLength="1" d="${SWAYQ_RING_PATH}" fill="none" stroke="${SWAYQ_INK}" stroke-width="12.8" stroke-linecap="round"></path>
+    <circle class="pu-q-halo" cx="376.378" cy="376.378" r="24" fill="none" stroke="${SWAYQ_LIME}" stroke-width="7"></circle>
+    <circle class="pu-q-dot" cx="376.378" cy="376.378" r="24" fill="${SWAYQ_LIME}"></circle>
+  </svg>`
+}
+
+/**
+ * The "You're booked" page. One gesture, about a second: the ring draws, the
+ * dot lands in its gap, then the tag and the heading settle. The details are
+ * never hidden: they only slide, so a guest can read the time on the first
+ * frame. Every animation sits inside `prefers-reduced-motion: no-preference`,
+ * because the base stylesheet shortens durations but not delays. It plays once:
+ * the page is the answer to a form post, so a reload does not render it again.
+ */
+export const SWAYQ_BOOKED_CSS = `
+.pu-wrap:has(.pu-booked){max-width:32rem;padding-top:1.25rem;padding-bottom:1rem}
+.pu-wrap:has(.pu-booked)+.pu-foot{margin-top:0;padding-bottom:1rem}
+.pu-booked{max-width:30rem;margin:0 auto;padding:1.75rem 1.25rem 1.25rem;text-align:center}
+.pu-q{display:block;margin:0 auto 1rem;overflow:visible}
+.pu-q-halo{opacity:0}
+.pu-booked-badge{margin:0 0 .625rem}
+.pu-booked .pu-badge{font-size:.8125rem;padding:.2rem .7rem}
+.pu-booked h1{font-size:2rem;line-height:1.15;letter-spacing:-.02em;margin:0 0 .5rem}
+.pu-booked-lead{max-width:22rem;margin:0 auto;font-size:.9375rem;text-wrap:balance;overflow-wrap:anywhere}
+.pu-booked-lead strong{font-weight:500;color:#0e0e0e}
+.pu-booked-details{margin:1.25rem 0;padding:0 1rem;text-align:left;background:#f8f7f5;border:1px solid #d9d9d6;border-radius:var(--pu-radius)}
+.pu-booked-details>div{display:grid;grid-template-columns:4.25rem minmax(0,1fr);gap:.75rem;padding:.75rem 0;border-top:1px solid #d9d9d6}
+.pu-booked-details>div:first-child{border-top:0}
+.pu-booked-details dt{margin:0;font-size:.8125rem;line-height:1.5rem;color:#4a4a4a}
+.pu-booked-details dd{margin:0;overflow-wrap:anywhere}
+.pu-booked-details dd>*{display:block}
+.pu-booked-details dd strong{font-weight:600;line-height:1.5rem}
+.pu-booked-date::first-letter{text-transform:uppercase}
+.pu-booked-details small{margin-top:.125rem;font-size:.8125rem;color:#4a4a4a}
+.pu-booked-change .pu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.pu-booked-change{margin:0}
+.pu-booked-hint{font-size:.8125rem;margin:.625rem 0 0}
+@media (prefers-reduced-motion:no-preference){
+  .pu-q-ring{stroke-dasharray:1 2;animation:pu-q-draw .66s cubic-bezier(.45,0,.25,1) .02s both}
+  .pu-q-dot{transform-box:fill-box;transform-origin:center;animation:pu-q-land .36s cubic-bezier(.34,1.56,.64,1) .58s both}
+  .pu-q-halo{transform-box:fill-box;transform-origin:center;animation:pu-q-halo .5s ease-out .74s both}
+  .pu-booked-badge{animation:pu-settle .34s cubic-bezier(.22,1,.36,1) .48s both}
+  .pu-booked h1{animation:pu-settle .38s cubic-bezier(.22,1,.36,1) .56s both}
+  .pu-booked-lead{animation:pu-settle .38s cubic-bezier(.22,1,.36,1) .64s both}
+  .pu-booked-details{animation:pu-slide .46s cubic-bezier(.22,1,.36,1) .66s both}
+  .pu-booked-change,.pu-booked-hint{animation:pu-slide .46s cubic-bezier(.22,1,.36,1) .72s both}
+}
+@keyframes pu-q-draw{from{stroke-dashoffset:1.01}to{stroke-dashoffset:0}}
+@keyframes pu-q-land{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes pu-q-halo{0%{opacity:0;transform:scale(1)}20%{opacity:1}100%{opacity:0;transform:scale(2.6)}}
+@keyframes pu-settle{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pu-slide{from{transform:translateY(10px)}to{transform:none}}
+`
+
 /** Fonts + tokens + base + skin, in that order, for guest pages. */
 export function guestPageCss(): string {
-  return SWAYQ_FONT_FACES + TOKENS + BASE_CSS + SWAYQ_SKIN_CSS
+  return SWAYQ_FONT_FACES + TOKENS + BASE_CSS + SWAYQ_SKIN_CSS + SWAYQ_BOOKED_CSS
 }
 
 /**

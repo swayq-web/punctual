@@ -41,14 +41,26 @@ export interface OgCardProps {
   avatars?: OgAvatar[]
   /** Hosts beyond the three shown, as a "+N" disc after the stack. */
   extraCount?: number
+  /** SwayQ's colours and `swayq.` wordmark; absent keeps the upstream card. */
+  swayq?: boolean
+}
+
+interface Palette {
+  ink: string
+  paper: string
+  paperMuted: string
+  accent: string
+  avatarFill: string
+  avatarInk: string
+  chip: string
 }
 
 /** Personal: one large face. Team: a stack of up to three, overlapping, plus the "+N" disc. */
 const SINGLE_SIZE = 220
 const STACK_SIZE = 132
 
-function avatarNode(a: OgAvatar, size: number, overlap = 0): OgElement {
-  const ring = { border: `6px solid ${INK}`, borderRadius: '50%' }
+function avatarNode(a: OgAvatar, size: number, p: Palette, overlap = 0): OgElement {
+  const ring = { border: `6px solid ${p.ink}`, borderRadius: '50%' }
   if (a.src && a.aspect) {
     // A logo in its own proportions: height-aligned, width from the
     // aspect, capped so a banner stays inside the card, soft corners
@@ -81,8 +93,8 @@ function avatarNode(a: OgAvatar, size: number, overlap = 0): OgElement {
         width: `${size}px`,
         height: `${size}px`,
         marginLeft: `${-overlap}px`,
-        backgroundColor: '#0E7C4C',
-        color: PAPER,
+        backgroundColor: p.avatarFill,
+        color: p.avatarInk,
         fontFamily: MONO,
         fontSize: `${Math.round(size * 0.42)}px`,
         fontWeight: 600,
@@ -92,11 +104,11 @@ function avatarNode(a: OgAvatar, size: number, overlap = 0): OgElement {
   }
 }
 
-function avatarsNode(avatars: OgAvatar[], extraCount: number): OgElement {
+function avatarsNode(avatars: OgAvatar[], extraCount: number, p: Palette): OgElement {
   if (avatars.length === 1 && extraCount === 0) {
-    return { type: 'div', props: { style: { display: 'flex' }, children: [avatarNode(avatars[0]!, SINGLE_SIZE)] } }
+    return { type: 'div', props: { style: { display: 'flex' }, children: [avatarNode(avatars[0]!, SINGLE_SIZE, p)] } }
   }
-  const faces = avatars.slice(0, 3).map((a, i) => avatarNode(a, STACK_SIZE, i === 0 ? 0 : 28))
+  const faces = avatars.slice(0, 3).map((a, i) => avatarNode(a, STACK_SIZE, p, i === 0 ? 0 : 28))
   if (extraCount > 0) {
     faces.push({
       type: 'div',
@@ -109,9 +121,9 @@ function avatarsNode(avatars: OgAvatar[], extraCount: number): OgElement {
           height: `${STACK_SIZE}px`,
           marginLeft: '-28px',
           borderRadius: '50%',
-          border: `6px solid ${INK}`,
-          backgroundColor: '#2A332E',
-          color: PAPER,
+          border: `6px solid ${p.ink}`,
+          backgroundColor: p.chip,
+          color: p.paper,
           fontFamily: MONO,
           fontSize: '44px',
           fontWeight: 600,
@@ -123,11 +135,27 @@ function avatarsNode(avatars: OgAvatar[], extraCount: number): OgElement {
   return { type: 'div', props: { style: { display: 'flex', alignItems: 'center' }, children: faces } }
 }
 
-const INK = '#0F1512'
-const PAPER = '#FAFAF7'
-const SIGNAL_GREEN = '#1FC16B'
-/** Paper at reduced opacity reads as "muted label" without a third color token. */
-const PAPER_MUTED = 'rgba(250,250,247,0.55)'
+const UPSTREAM_PALETTE: Palette = {
+  ink: '#0F1512',
+  paper: '#FAFAF7',
+  /** Paper at reduced opacity reads as "muted label" without a third color token. */
+  paperMuted: 'rgba(250,250,247,0.55)',
+  accent: '#1FC16B',
+  avatarFill: '#0E7C4C',
+  avatarInk: '#FAFAF7',
+  chip: '#2A332E',
+}
+
+/** Carbon, white and Learning Lime (swayq-skin.ts); the wordmark is white, never accented. */
+const SWAYQ_PALETTE: Palette = {
+  ink: '#0e0e0e',
+  paper: '#ffffff',
+  paperMuted: '#ffffff',
+  accent: '#dbed72',
+  avatarFill: '#dbed72',
+  avatarInk: '#0e0e0e',
+  chip: '#2e2e2e',
+}
 
 const MONO = 'IBM Plex Mono'
 const DISPLAY = 'Schibsted Grotesk'
@@ -143,7 +171,8 @@ function titleFontSize(titleLine: string, subtitleLine: string): number {
 export function buildOgCard(props: OgCardProps): OgElement {
   const fontSize = titleFontSize(props.titleLine, props.subtitleLine)
   const avatars = props.avatars ?? []
-  const faces = avatars.length > 0 ? [avatarsNode(avatars, props.extraCount ?? 0)] : []
+  const p = props.swayq ? SWAYQ_PALETTE : UPSTREAM_PALETTE
+  const faces = avatars.length > 0 ? [avatarsNode(avatars, props.extraCount ?? 0, p)] : []
 
   return {
     type: 'div',
@@ -153,12 +182,12 @@ export function buildOgCard(props: OgCardProps): OgElement {
         flexDirection: 'column',
         width: '1200px',
         height: '630px',
-        backgroundColor: INK,
+        backgroundColor: p.ink,
         padding: '64px',
         fontFamily: DISPLAY,
       },
       children: [
-        wordmark(props.brandName),
+        wordmark(props.brandName, p, props.swayq === true),
         {
           type: 'div',
           props: {
@@ -174,14 +203,14 @@ export function buildOgCard(props: OgCardProps): OgElement {
               {
                 type: 'div',
                 props: {
-                  style: { display: 'flex', color: PAPER, fontSize: `${fontSize}px`, fontWeight: 600 },
+                  style: { display: 'flex', color: p.paper, fontSize: `${fontSize}px`, fontWeight: 600 },
                   children: props.titleLine,
                 },
               },
               {
                 type: 'div',
                 props: {
-                  style: { display: 'flex', color: SIGNAL_GREEN, fontSize: `${fontSize}px`, fontWeight: 600 },
+                  style: { display: 'flex', color: p.accent, fontSize: `${fontSize}px`, fontWeight: 600 },
                   children: props.subtitleLine,
                 },
               },
@@ -193,7 +222,7 @@ export function buildOgCard(props: OgCardProps): OgElement {
           props: {
             style: {
               display: 'flex',
-              color: SIGNAL_GREEN,
+              color: p.accent,
               fontFamily: MONO,
               fontSize: '30px',
               fontWeight: 600,
@@ -207,20 +236,20 @@ export function buildOgCard(props: OgCardProps): OgElement {
 }
 
 /** `punctual:` — the wordmark with its colon in signal green (docs/branding/brand.md §1). */
-function wordmark(brandName: string): OgElement {
+function wordmark(brandName: string, p: Palette, swayq: boolean): OgElement {
   return {
     type: 'div',
     props: {
       style: {
         display: 'flex',
-        fontFamily: MONO,
-        fontSize: '28px',
+        fontFamily: swayq ? DISPLAY : MONO,
+        fontSize: swayq ? '40px' : '28px',
         fontWeight: 600,
-        color: PAPER_MUTED,
+        color: p.paperMuted,
       },
       children: [
         { type: 'span', props: { children: brandName.toLowerCase() } },
-        { type: 'span', props: { style: { color: SIGNAL_GREEN }, children: ':' } },
+        { type: 'span', props: { style: { color: swayq ? p.paper : p.accent }, children: swayq ? '.' : ':' } },
       ],
     },
   }

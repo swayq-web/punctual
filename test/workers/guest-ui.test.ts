@@ -262,6 +262,9 @@ describe('booking POST', () => {
     const html = await res.text()
     expect(html).toContain('Du er booket')
     expect(html).toContain('Flyt eller aflys')
+    // When, with whom, how to join, how to change it.
+    for (const label of ['Hvornår', 'Med', 'Hvor']) expect(html).toContain(`<dt>${label}</dt>`)
+    expect(html).toContain('Google sender kalenderinvitationen til <strong>anna@example.com</strong>.')
     expect(attempts).toHaveLength(1)
     expect(attempts[0]!.guestLocale).toBe('da')
     // The page links to a credential: never cached, never indexed, no referrer.

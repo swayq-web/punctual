@@ -90,12 +90,13 @@ export const en = {
   'booked.pageTitle': 'Booked',
   'booked.badge': 'Confirmed',
   'booked.title': "You're booked",
-  'booked.with': '{event} with {host}',
+  'booked.invite': 'Google is sending the calendar invitation to {email}.',
   'booked.when': 'When',
+  'booked.who': 'With',
   'booked.where': 'Where',
-  'booked.inviteNote':
-    'You will receive a calendar invitation from Google. A link to reschedule or cancel is in your confirmation email.',
+  'booked.joinInInvite': 'The link to join is in your invitation.',
   'booked.manage': 'Reschedule or cancel',
+  'booked.manageHint': 'The same link is in your confirmation email.',
   'booked.region': 'Booking confirmed',
 
   // --- manage pages -------------------------------------------------------
