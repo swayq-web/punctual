@@ -849,7 +849,6 @@ export function bookedConfirmation(opts: BookedConfirmationData): string {
   const locale = opts.locale ?? 'en'
   const day = formatDateTime(locale, opts.start, opts.guestTimezone, { weekday: 'long', month: 'long', day: 'numeric' })
   const clock = (ts: number): string => formatDateTime(locale, ts, opts.guestTimezone, { hour: '2-digit', minute: '2-digit' })
-  const minutes = Math.round((opts.end - opts.start) / 60_000)
   const row = (label: string, value: string): string => `<div><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`
   return `<section class="pu-card pu-booked" aria-label="${escapeHtml(t(locale, 'booked.region'))}">
   ${swayqMarkSvg()}
@@ -863,7 +862,7 @@ export function bookedConfirmation(opts: BookedConfirmationData): string {
     )}
     ${row(
       t(locale, 'booked.who'),
-      `<strong>${escapeHtml(opts.hostName)}</strong><small>${escapeHtml(`${opts.eventTitle} · ${t(locale, 'duration.min', { n: minutes })}`)}</small>`,
+      `<strong>${escapeHtml(opts.hostName)}</strong><small>${escapeHtml(opts.eventTitle)}</small>`,
     )}
     ${row(t(locale, 'booked.where'), joinHtml(opts, locale))}
   </dl>

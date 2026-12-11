@@ -26,7 +26,7 @@ describe('bookedConfirmation', () => {
     expect(html).toContain('14:00 – 14:15')
     expect(html).toContain('Europe/Copenhagen (GMT+1)')
     expect(html).toContain('<strong>Peter</strong>')
-    expect(html).toContain('Intro call · 15 min')
+    expect(html).toContain('<small>Intro call</small>')
     expect(html).toContain('Google Meet')
     expect(html).toContain('The link to join is in your invitation.')
     expect(html).toContain('href="https://book.example/booking/bk_1?token=t"')
@@ -88,7 +88,7 @@ describe('the booked animation', () => {
   })
 
   it('never hides the details or the way to change the booking', () => {
-    for (const selector of ['.pu-booked-details{animation:', '.pu-booked-change,.pu-booked-hint{animation:']) {
+    for (const selector of ['.pu-booked-lead{animation:', '.pu-booked-details{animation:', '.pu-booked-change,.pu-booked-hint{animation:']) {
       expect(inside).toContain(`${selector}pu-slide `)
     }
     expect(SWAYQ_BOOKED_CSS).toContain('@keyframes pu-slide{from{transform:translateY(10px)}to{transform:none}}')

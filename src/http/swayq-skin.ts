@@ -130,8 +130,8 @@ export function swayqMarkSvg(size = 72): string {
 /**
  * The "You're booked" page. One gesture, about a second: the ring draws, the
  * dot lands in its gap, then the tag and the heading settle. The details are
- * never hidden: they only slide, so a guest can read the time on the first
- * frame. Every animation sits inside `prefers-reduced-motion: no-preference`,
+ * never hidden: they only slide, so a guest can read the time, and check the
+ * email address the invitation goes to, on the first frame. Every animation sits inside `prefers-reduced-motion: no-preference`,
  * because the base stylesheet shortens durations but not delays. It plays once:
  * the page is the answer to a form post, so a reload does not render it again.
  */
@@ -164,7 +164,7 @@ export const SWAYQ_BOOKED_CSS = `
   .pu-q-halo{transform-box:fill-box;transform-origin:center;animation:pu-q-halo .5s ease-out .74s both}
   .pu-booked-badge{animation:pu-settle .34s cubic-bezier(.22,1,.36,1) .48s both}
   .pu-booked h1{animation:pu-settle .38s cubic-bezier(.22,1,.36,1) .56s both}
-  .pu-booked-lead{animation:pu-settle .38s cubic-bezier(.22,1,.36,1) .64s both}
+  .pu-booked-lead{animation:pu-slide .46s cubic-bezier(.22,1,.36,1) .64s both}
   .pu-booked-details{animation:pu-slide .46s cubic-bezier(.22,1,.36,1) .66s both}
   .pu-booked-change,.pu-booked-hint{animation:pu-slide .46s cubic-bezier(.22,1,.36,1) .72s both}
 }
