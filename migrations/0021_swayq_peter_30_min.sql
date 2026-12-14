@@ -1,6 +1,7 @@
 -- SwayQ data migration: Peter's 30-minute meeting type, the one the website's
--- booking buttons point to. It copies the settings of the 15-minute type, so
--- dashboard edits to schedule, buffers, notice and location carry over.
+-- booking buttons point to. It copies the 15-minute type's settings once, when it
+-- runs. Later dashboard edits to one type do not reach the other. To take the new
+-- type back, switch it off in the dashboard.
 --
 -- The 15-minute type stays, for links already sent. Inserts nothing without that
 -- type, or where the host already has a `30-min` slug.

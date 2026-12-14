@@ -56,6 +56,18 @@ describe('0021 swayq peter 30 min', () => {
     expect(old).toEqual({ duration_minutes: 15 })
   })
 
+  it('copies location, active state and description', async () => {
+    await addUser('usr_pv', 'pv')
+    await addType('evt_15', 'usr_pv', '15-min', 15)
+    await env.DB.prepare(
+      "UPDATE event_types SET location_type='custom', location_value='Office', active=0, description='About the call' WHERE id='evt_15'",
+    ).run()
+    await apply()
+    expect(await thirty()).toMatchObject([
+      { location_type: 'custom', location_value: 'Office', active: 0, description: 'About the call' },
+    ])
+  })
+
   it('ignores a 15-min type of another host', async () => {
     await addUser('usr_jh', 'jh')
     await addType('evt_jh', 'usr_jh', '15-min', 15)
